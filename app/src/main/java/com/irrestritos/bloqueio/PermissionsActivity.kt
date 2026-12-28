@@ -17,7 +17,7 @@ import android.widget.*
 
 private enum class Tipo { ADMIN, ESPECIAL, RUNTIME, ADB }
 
-private class Item(val icone: String, val titulo: String, val secao: String, val tipo: Tipo,
+private class Item(val icone: Int, val titulo: String, val secao: String, val tipo: Tipo,
                     val permissoes: Array<String> = arrayOf(), val acao: (PermissionsActivity) -> Unit = {})
 
 class PermissionsActivity : Activity() {
@@ -28,6 +28,7 @@ class PermissionsActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        Visual.aplicarJanela(this)
         dpm = getSystemService(DevicePolicyManager::class.java)
         admin = ComponentName(this, AdminReceiver::class.java)
         montarLista()
@@ -45,7 +46,7 @@ class PermissionsActivity : Activity() {
         setContentView(ScrollView(this).apply {
             setBackgroundColor(Visual.fundo(this@PermissionsActivity))
             addView(LinearLayout(this@PermissionsActivity).apply {
-                orientation = LinearLayout.VERTICAL; setPadding(40, 72, 40, 40)
+                orientation = LinearLayout.VERTICAL; setPadding(40, 160, 40, 40)
                 addView(cabecalho); addView(caixa)
             })
         })
@@ -68,29 +69,29 @@ class PermissionsActivity : Activity() {
 
     private fun montarLista() {
         val s1 = "Proteção & Sistema"; val s2 = "Permissões de Hardware & Mídia"; val s3 = "Avançado"
-        itens.add(Item("🔒", "Bloquear Forçar Parada", s1, Tipo.ADMIN))
-        itens.add(Item("🔒", "Bloquear Desinstalar", s1, Tipo.ADMIN))
-        itens.add(Item("🧏", "Acessibilidade", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
-        itens.add(Item("🪟", "Aparecer sobre outros apps", s1, Tipo.ESPECIAL) {
+        itens.add(Item(R.drawable.ic_perm_forcar_parada, "Bloquear Forçar Parada", s1, Tipo.ADMIN))
+        itens.add(Item(R.drawable.ic_perm_desinstalar, "Bloquear Desinstalar", s1, Tipo.ADMIN))
+        itens.add(Item(R.drawable.ic_perm_acessibilidade, "Acessibilidade", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        itens.add(Item(R.drawable.ic_perm_sobrepor, "Aparecer sobre outros apps", s1, Tipo.ESPECIAL) {
             it.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${it.packageName}")))
         })
-        itens.add(Item("🌙", "Acesso ao Não perturbe", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
-        itens.add(Item("⚙️", "Modificar configurações do sistema", s1, Tipo.ESPECIAL) {
+        itens.add(Item(R.drawable.ic_perm_nao_perturbe, "Acesso ao Não perturbe", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
+        itens.add(Item(R.drawable.ic_perm_config_sistema, "Modificar configurações do sistema", s1, Tipo.ESPECIAL) {
             it.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${it.packageName}")))
         })
-        itens.add(Item("🔋", "Ignorar otimização de bateria", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
+        itens.add(Item(R.drawable.ic_perm_bateria, "Ignorar otimização de bateria", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
         if (Build.VERSION.SDK_INT >= 31)
-            itens.add(Item("🔔", "Alarmes e lembretes exatos", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${it.packageName}"))) })
+            itens.add(Item(R.drawable.ic_perm_alarmes, "Alarmes e lembretes exatos", s1, Tipo.ESPECIAL) { it.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${it.packageName}"))) })
         if (Build.VERSION.SDK_INT >= 33)
-            itens.add(Item("🔔", "Notificações", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS)))
-        itens.add(Item("🎙️", "Microfone", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.RECORD_AUDIO)))
-        itens.add(Item("📍", "Localização", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)))
-        itens.add(Item("✉️", "SMS", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.SEND_SMS)))
-        itens.add(Item("📞", "Telefone", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.CALL_PHONE)))
-        itens.add(Item("👥", "Contatos", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.READ_CONTACTS)))
+            itens.add(Item(R.drawable.ic_perm_notificacoes, "Notificações", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS)))
+        itens.add(Item(R.drawable.ic_perm_microfone, "Microfone", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.RECORD_AUDIO)))
+        itens.add(Item(R.drawable.ic_perm_localizacao, "Localização", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)))
+        itens.add(Item(R.drawable.ic_perm_sms, "SMS", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.SEND_SMS)))
+        itens.add(Item(R.drawable.ic_perm_telefone, "Telefone", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.CALL_PHONE)))
+        itens.add(Item(R.drawable.ic_perm_contatos, "Contatos", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.READ_CONTACTS)))
         if (Build.VERSION.SDK_INT >= 31)
-            itens.add(Item("🔵", "Bluetooth", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT)))
-        itens.add(Item("📲", "Alterar configurações seguras (ADB)", s3, Tipo.ADB))
+            itens.add(Item(R.drawable.ic_perm_bluetooth, "Bluetooth", s2, Tipo.RUNTIME, arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT)))
+        itens.add(Item(R.drawable.ic_perm_adb, "Alterar configurações seguras (ADB)", s3, Tipo.ADB))
     }
 
     private fun concedida(p: Array<String>) = p.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
@@ -108,12 +109,13 @@ class PermissionsActivity : Activity() {
                 setPadding(28, 24, 28, 24); gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = 14 }
             }
-            linha.addView(TextView(this).apply { text = item.icone; textSize = 20f; setPadding(0, 0, 24, 0) })
+            linha.addView(ImageView(this).apply { setImageResource(item.icone); setPadding(0, 0, 24, 0) })
             linha.addView(TextView(this).apply {
                 text = item.titulo; setTextColor(Visual.texto(this@PermissionsActivity)); textSize = 15f
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             val sw = Switch(this)
+            Visual.estilizarSwitch(sw)
             when (item.tipo) {
                 Tipo.ADMIN -> {
                     sw.isChecked = admAtivo()

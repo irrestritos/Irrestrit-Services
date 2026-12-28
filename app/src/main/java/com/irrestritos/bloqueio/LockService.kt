@@ -229,7 +229,22 @@ class LockService : AccessibilityService(), SensorEventListener {
         val agora = SystemClock.elapsedRealtime()
         if (agora - ultimo < 1200) return
         ultimo = agora
-        executar(Funcao.valueOf(nome), extras().getString(gesto.name, "") ?: "")
+        val funcao = Funcao.valueOf(nome)
+        val extra = extras().getString(gesto.name, "") ?: ""
+        if (confirmacoes().getBoolean(gesto.name, false)) confirmar(funcao, extra) else executar(funcao, extra)
+    }
+
+    private var pergunta: android.app.AlertDialog? = null
+
+    private fun confirmar(f: Funcao, extra: String) {
+        if (pergunta?.isShowing == true) return
+        val tema = android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        pergunta = android.app.AlertDialog.Builder(tema).setTitle(f.nome).setMessage("Executar esta ação?")
+            .setPositiveButton("Sim") { _, _ -> executar(f, extra) }
+            .setNegativeButton("Não", null).create().apply {
+                window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+                show()
+            }
     }
 
     private fun executar(f: Funcao, extra: String) {

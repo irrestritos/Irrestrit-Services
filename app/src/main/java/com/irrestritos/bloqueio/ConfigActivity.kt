@@ -4,20 +4,25 @@ import android.app.Activity
 import android.content.Intent
 import android.app.AlertDialog
 import android.graphics.Color
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
 
-class ConfigActivity : Activity() {
+class ConfigActivity : TelaModelo() {
     private lateinit var status: TextView
     private lateinit var pontoStatus: TextView
+    private lateinit var linhaStatus: LinearLayout
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        window.decorView.setBackgroundColor(Visual.fundo(this))
+        Visual.aplicarJanela(this)
         mostrarSenha()
     }
 
@@ -76,7 +81,7 @@ class ConfigActivity : Activity() {
             setBackgroundColor(Visual.fundo(this@ConfigActivity))
             addView(LinearLayout(this@ConfigActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(56, 180, 56, 56)
+                setPadding(56, 260, 56, 56)
                 addView(logo); addView(espaco(12))
                 addView(Visual.titulo(this@ConfigActivity, "Irrestrit Services").apply { gravity = Gravity.CENTER_HORIZONTAL })
                 addView(Visual.subtitulo(this@ConfigActivity, "Configurações protegidas").apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -98,55 +103,69 @@ class ConfigActivity : Activity() {
     }
 
     private fun mostrarConfig() {
-        fun <T> lista(itens: List<T>) = Spinner(this).apply {
-            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, itens)
-        }
-        val gestos = lista(Gesto.values().map { "${iconeGesto[it]}  ${it.nome}" })
-        val funcoes = lista(Funcao.values().map { "${iconeFuncao[it]}  ${it.nome}" })
-        val criadas = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        window.statusBarColor = corFundo
+        window.navigationBarColor = corFundo
+        val config = getSharedPreferences("config", MODE_PRIVATE)
+        val bordaCampo = Color.parseColor("#5A5862")
 
-        fun cartaoGesto(texto: String, aoClicar: () -> Unit, aoRemover: (() -> Unit)?): View {
-            val linha = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; background = Visual.card(this@ConfigActivity)
-                setPadding(32, 28, 32, 28); gravity = Gravity.CENTER_VERTICAL
-                (layoutParams as? LinearLayout.LayoutParams)
-                setOnClickListener { aoClicar() }
+        // Campo com ícone e seta que abre a lista de opções
+        fun seletor(titulo: String, nomes: List<String>, icones: List<Int>, aoEscolher: (Int) -> Unit): View {
+            val img = icone(icones[0])
+            val nome = texto(nomes[0], 23)
+            return linha().apply {
+                background = caixa(corCartao, 14, bordaCampo)
+                setPadding(u(20), 0, u(20), 0)
+                addView(img, pos(u(30), u(30)))
+                addView(nome, LinearLayout.LayoutParams(0, justo, 1f).apply { setMargins(u(12), 0, u(12), 0) })
+                addView(icone(R.drawable.ic_abrir), pos(u(30), u(30)))
+                setOnClickListener {
+                    AlertDialog.Builder(this@ConfigActivity).setTitle(titulo)
+                        .setAdapter(AdaptadorIcones(this@ConfigActivity, nomes, icones)) { _, i ->
+                            img.setImageResource(icones[i]); nome.text = nomes[i]; aoEscolher(i)
+                        }.show()
+                }
             }
-            linha.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 16) }
-            linha.addView(TextView(this).apply {
-                text = texto; setTextColor(Visual.texto(this@ConfigActivity)); textSize = 15f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            if (aoRemover != null) linha.addView(TextView(this).apply {
-                text = "✕"; setTextColor(Visual.textoFraco(this@ConfigActivity)); textSize = 18f
-                setPadding(24, 0, 0, 0)
-                setOnClickListener { aoRemover() }
-            })
-            return linha
         }
 
+        var gesto = Gesto.values()[0]
+        var funcao = Funcao.values()[0]
+        val campoGesto = seletor("Gesto", Gesto.values().map { it.nome }, Gesto.values().map { it.icone }) { gesto = Gesto.values()[it] }
+        val campoFuncao = seletor("Ação", Funcao.values().map { it.nome }, Funcao.values().map { it.icone }) { funcao = Funcao.values()[it] }
+        val campoExtra = EditText(this).apply {
+            hint = "Extra (site, número ou pacote do app, se a função pedir)"
+            setHintTextColor(corFraca); setTextColor(corTexto); setSingleLine()
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, u(22).toFloat())
+            background = caixa(corCartao, 14, bordaCampo); setPadding(u(18), 0, u(18), 0)
+        }
+
+        val criadas = coluna()
         fun atualizar() {
             criadas.removeAllViews()
             for (g in Gesto.values()) {
-                val f = regras().getString(g.name, null) ?: continue
-                criadas.addView(cartaoGesto("${iconeGesto[g]}  ${g.nome} → ${Funcao.valueOf(f).nome}",
-                    { startActivity(Intent(this, GestureDetailActivity::class.java).putExtra("gesto", g.name)) },
-                    { regras().edit().remove(g.name).apply(); avisarAtualizacao(); atualizar() }))
+                val f = Funcao.valueOf(regras().getString(g.name, null) ?: continue)
+                criadas.addView(linha().apply {
+                    background = caixa(corCartao, 18)
+                    minimumHeight = u(70)
+                    setPadding(u(22), u(14), u(4), u(14))
+                    setOnClickListener { startActivity(Intent(this@ConfigActivity, GestureDetailActivity::class.java).putExtra("gesto", g.name)) }
+                    addView(icone(g.icone), pos(u(32), u(32)))
+                    addView(texto("${g.nome} → ${f.nome}", 23), LinearLayout.LayoutParams(0, justo, 1f).apply { leftMargin = u(12) })
+                    addView(texto("✕", 28).apply {
+                        gravity = Gravity.CENTER; contentDescription = "Remover"
+                        setOnClickListener { regras().edit().remove(g.name).apply(); avisarAtualizacao(); atualizar() }
+                    }, pos(u(58), u(58)))
+                }, pos(cheio, justo, baixo = 12))
             }
         }
 
-        val tituloNovo = Visual.titulo(this, "Novo gesto", 17f)
-        val campoExtra = EditText(this).apply {
-            hint = "Extra (site, número ou pacote do app, se a função pedir)"
-            setHintTextColor(Visual.textoFraco(this@ConfigActivity)); setTextColor(Visual.texto(this@ConfigActivity))
-            background = Visual.campo(this@ConfigActivity); setPadding(32, 28, 32, 28)
-        }
-        gestos.background = Visual.campo(this); funcoes.background = Visual.campo(this)
-        val criar = Visual.botaoRoxo(this, "+  Criar").apply {
+        val criar = linha().apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(lilas); cornerRadius = u(100).toFloat() }
+            addView(icone(R.drawable.ic_mais, roxoEscuro), pos(u(28), u(28), dir = 14))
+            addView(texto("Criar", 23, roxoEscuro, true))
             setOnClickListener {
-                val g = Gesto.values()[gestos.selectedItemPosition]
-                regras().edit().putString(g.name, Funcao.values()[funcoes.selectedItemPosition].name).apply()
-                extras().edit().putString(g.name, campoExtra.text.toString()).apply()
+                regras().edit().putString(gesto.name, funcao.name).apply()
+                extras().edit().putString(gesto.name, campoExtra.text.toString()).apply()
                 campoExtra.text.clear()
                 avisarAtualizacao()
                 atualizar()
@@ -154,87 +173,109 @@ class ConfigActivity : Activity() {
         }
         atualizar()
 
-        status = TextView(this).apply { textSize = 14f; setTextColor(Visual.textoFraco(this@ConfigActivity)) }
-        pontoStatus = TextView(this).apply { text = "●  "; textSize = 14f }
-        val linhaStatus = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; addView(pontoStatus); addView(status) }
+        status = texto("", 21)
+        pontoStatus = texto("●  ", 18)
+        linhaStatus = linha().apply {
+            setPadding(u(16), 0, u(17), 0)
+            addView(pontoStatus); addView(status)
+        }
+        val engrenagem = icone(R.drawable.ic_perm_config_sistema).apply {
+            contentDescription = "Permissões"
+            background = caixa(corCartao, 100, bordaCampo); setPadding(u(17), u(17), u(17), u(17))
+            setOnClickListener { startActivity(Intent(this@ConfigActivity, PermissionsActivity::class.java)) }
+        }
+        val topo = linha().apply {
+            addView(coluna().apply {
+                addView(texto("Bloqueio Virado", 36, forte = true))
+                addView(linhaStatus, pos(justo, u(40), topo = 16))
+            }, LinearLayout.LayoutParams(0, justo, 1f))
+            addView(engrenagem, pos(u(66), u(66)))
+        }
 
-        val chave = Switch(this).apply {
-            text = "Gestos ativados"; setTextColor(Visual.texto(this@ConfigActivity)); textSize = 16f
-            isChecked = getSharedPreferences("config", MODE_PRIVATE).getBoolean("ativo", true)
-            setOnCheckedChangeListener { _, v -> getSharedPreferences("config", MODE_PRIVATE).edit().putBoolean("ativo", v).apply() }
+        // Linha com título, descrição opcional e chave à direita
+        fun opcao(titulo: View, descricao: String?, marcada: Boolean, aoMudar: (Boolean) -> Unit) = linha().apply {
+            addView(coluna().apply {
+                addView(titulo)
+                if (descricao != null) addView(texto(descricao, 20, corFraca), pos(justo, justo, topo = 7))
+            }, LinearLayout.LayoutParams(0, justo, 1f).apply { rightMargin = u(16) })
+            addView(chave(marcada).apply { setOnCheckedChangeListener { _, v -> aoMudar(v) } })
         }
-        val sempreAtivo = Switch(this).apply {
-            text = "Gestos com a tela bloqueada (gasta mais bateria)"; setTextColor(Visual.texto(this@ConfigActivity)); textSize = 14f
-            isChecked = getSharedPreferences("config", MODE_PRIVATE).getBoolean("sempre_ativo", false)
-            setOnCheckedChangeListener { _, v -> getSharedPreferences("config", MODE_PRIVATE).edit().putBoolean("sempre_ativo", v).apply() }
+
+        val cartaoAtivar = coluna().apply {
+            background = caixa(corCartao, 22); setPadding(u(22), u(24), u(22), u(24))
+            addView(opcao(texto("Gestos ativados", 26, forte = true), "Executar ações ao mover o aparelho",
+                config.getBoolean("ativo", true)) { config.edit().putBoolean("ativo", it).apply() })
         }
-        val rotulo = Visual.subtitulo(this, "")
-        val p = getSharedPreferences("config", MODE_PRIVATE)
+
+        val cartaoNovo = coluna().apply {
+            background = caixa(corCartao, 22); setPadding(u(22), u(26), u(22), u(22))
+            addView(texto("Novo gesto", 23, forte = true))
+            addView(campoGesto, pos(cheio, u(66), topo = 18))
+            addView(campoFuncao, pos(cheio, u(66), topo = 17))
+            addView(campoExtra, pos(cheio, u(66), topo = 17))
+            addView(criar, pos(cheio, u(55), topo = 17))
+        }
+
+        val rotulo = texto("", 23, corFraca)
         fun mostrarAtraso(ms: Int) { rotulo.text = "Tempo virado antes de bloquear: ${ms / 1000.0} s" }
+        mostrarAtraso(config.getInt("atraso", 800))
         val barra = SeekBar(this).apply {
-            min = 2; max = 30
-            progress = p.getInt("atraso", 800) / 100
+            min = 2; max = 30; progress = config.getInt("atraso", 800) / 100
+            progressTintList = ColorStateList.valueOf(lilas); thumbTintList = ColorStateList.valueOf(lilas)
+            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#6B6872"))
+            setPadding(u(11), 0, u(11), 0)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar, v: Int, u: Boolean) { p.edit().putInt("atraso", v * 100).apply(); mostrarAtraso(v * 100) }
+                override fun onProgressChanged(s: SeekBar, v: Int, user: Boolean) { config.edit().putInt("atraso", v * 100).apply(); mostrarAtraso(v * 100) }
                 override fun onStartTrackingTouch(s: SeekBar) {}
                 override fun onStopTrackingTouch(s: SeekBar) {}
             })
         }
-        mostrarAtraso(p.getInt("atraso", 800))
-        val botaoAcessibilidade = Button(this).apply {
-            text = "🧏  Abrir Acessibilidade"; isAllCaps = false; setTextColor(Visual.texto(this@ConfigActivity))
-            background = Visual.campo(this@ConfigActivity); setPadding(24, 28, 24, 28)
+        val acessibilidade = linha().apply {
+            gravity = Gravity.CENTER
+            background = caixa(corCartao, 100, bordaCampo)
+            addView(icone(R.drawable.ic_perm_acessibilidade), pos(u(30), u(30), dir = 12))
+            addView(texto("Abrir Acessibilidade", 23))
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
-        val icone = android.content.ComponentName(this, "$packageName.Icone")
-        val ocultar = Switch(this).apply {
-            text = "Ocultar ícone da gaveta"; setTextColor(Visual.texto(this@ConfigActivity)); textSize = 16f
-            isChecked = packageManager.getComponentEnabledSetting(icone) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            setOnCheckedChangeListener { _, v ->
-                packageManager.setComponentEnabledSetting(icone,
-                    if (v) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                    else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
-                    android.content.pm.PackageManager.DONT_KILL_APP)
-            }
+        val atalho = android.content.ComponentName(this, "$packageName.Icone")
+        val oculto = packageManager.getComponentEnabledSetting(atalho) == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+
+        val cartaoAjustes = coluna().apply {
+            background = caixa(corCartao, 22); setPadding(u(22), u(24), u(22), u(18))
+            addView(rotulo)
+            addView(barra, pos(cheio, u(44), topo = 10))
+            addView(acessibilidade, pos(cheio, u(55), topo = 9))
+            addView(opcao(texto("Ocultar ícone da gaveta", 23), null, oculto) {
+                packageManager.setComponentEnabledSetting(atalho,
+                    if (it) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                    PackageManager.DONT_KILL_APP)
+            }, pos(cheio, justo, topo = 14))
+            addView(opcao(texto("Gestos com a tela bloqueada", 23), "Gasta mais bateria",
+                config.getBoolean("sempre_ativo", false)) { config.edit().putBoolean("sempre_ativo", it).apply() },
+                pos(cheio, justo, topo = 18))
         }
-        val engrenagem = TextView(this).apply {
-            text = "⚙️"; textSize = 24f; background = Visual.card(this@ConfigActivity, 100f); setPadding(20, 20, 20, 20)
-            setOnClickListener { startActivity(Intent(this@ConfigActivity, PermissionsActivity::class.java)) }
-        }
-        val topo = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(LinearLayout(this@ConfigActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                addView(Visual.titulo(this@ConfigActivity, "Bloqueio Virado", 22f))
-                addView(linhaStatus)
-            })
-            addView(engrenagem)
-        }
-        fun cartao(vararg v: View) = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = Visual.card(this@ConfigActivity)
-            setPadding(32, 32, 32, 32)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 24 }
-            v.forEach { addView(it) }
-        }
-        val tudo = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 72, 40, 40)
+
+        val tudo = coluna().apply {
+            setPadding(u(22), u(10), u(22), u(22))
             addView(topo)
-            addView(cartao(chave, sempreAtivo))
-            addView(cartao(tituloNovo, gestos, funcoes, campoExtra, criar))
-            addView(Visual.titulo(this@ConfigActivity, "Gestos ativos", 17f).apply { setPadding(8, 32, 0, 12) })
+            addView(cartaoAtivar, pos(cheio, justo, topo = 23))
+            addView(cartaoNovo, pos(cheio, justo, topo = 23))
+            addView(texto("Gestos ativos", 23, forte = true), pos(justo, justo, topo = 24))
+            addView(texto("Toque em um gesto para ajustar", 20, corFraca), pos(justo, justo, topo = 7, baixo = 12))
             addView(criadas)
-            addView(cartao(rotulo, barra, botaoAcessibilidade, ocultar))
+            addView(cartaoAjustes, pos(cheio, justo, topo = 10))
         }
-        setContentView(ScrollView(this).apply { setBackgroundColor(Visual.fundo(this@ConfigActivity)); addView(tudo) })
+        setContentView(ScrollView(this).apply { setBackgroundColor(corFundo); fitsSystemWindows = true; addView(tudo) })
         atualizarStatus()
     }
 
     private fun atualizarStatus() {
         val ligado = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             ?.contains("$packageName/") == true
+        val cor = if (ligado) Visual.verde(this) else Visual.vermelho(this)
         status.text = if (ligado) "Serviço: ativado" else "Serviço: desativado"
-        pontoStatus.setTextColor(if (ligado) Visual.verde(this) else Color.parseColor("#F87171"))
+        status.setTextColor(cor)
+        pontoStatus.setTextColor(cor)
+        linhaStatus.background = Visual.pillStatus(this, cor)
     }
 }
