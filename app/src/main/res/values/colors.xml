@@ -1,0 +1,11 @@
+<resources>
+    <color name="fundo">#0D0D12</color>
+    <color name="cartao">#1C1C24</color>
+    <color name="borda">#2E2E38</color>
+    <color name="roxo">#8B5CF6</color>
+    <color name="roxo_escuro">#6D43D1</color>
+    <color name="texto">#F2F2F7</color>
+    <color name="texto_fraco">#9A9AA8</color>
+    <color name="verde">#34D399</color>
+    <color name="vermelho">#F87171</color>
+</resources>
