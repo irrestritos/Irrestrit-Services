@@ -2,6 +2,7 @@ package com.irrestritos.bloqueio
 
 import android.app.Activity
 import android.content.Intent
+import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
@@ -137,8 +138,8 @@ class ConfigActivity : Activity() {
         val tituloNovo = Visual.titulo(this, "Novo gesto", 17f)
         val campoExtra = EditText(this).apply {
             hint = "Extra (site, número ou pacote do app, se a função pedir)"
-            setHintTextColor(Visual.textoFraco(this)); setTextColor(Visual.texto(this))
-            background = Visual.campo(this); setPadding(32, 28, 32, 28)
+            setHintTextColor(Visual.textoFraco(this@ConfigActivity)); setTextColor(Visual.texto(this@ConfigActivity))
+            background = Visual.campo(this@ConfigActivity); setPadding(32, 28, 32, 28)
         }
         gestos.background = Visual.campo(this); funcoes.background = Visual.campo(this)
         val criar = Visual.botaoRoxo(this, "+  Criar").apply {
